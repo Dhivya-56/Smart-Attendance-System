@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance - Smart Attendance System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-fingerprint me-2"></i>
+                Smart Attendance System
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/register">Register</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/attendance">Mark Attendance</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin">Admin</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Attendance Section -->
+    <section class="attendance-section py-5">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-10">
+                    <div class="attendance-card">
+                        <div class="text-center mb-4">
+                            <div class="attendance-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <h2 class="fw-bold">Mark Your Attendance</h2>
+                            <p class="text-muted">Scan your ear to check-in or check-out</p>
+                            <div class="current-time" id="currentTime"></div>
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-lg-6">
+                                <div class="scan-container">
+                                    <div class="camera-wrapper">
+                                        <video id="video" autoplay playsinline></video>
+                                        <canvas id="canvas" style="display: none;"></canvas>
+                                        <div id="preview" class="preview-wrapper" style="display: none;">
+                                            <img id="previewImage" alt="Captured ear">
+                                        </div>
+                                        <div class="scan-overlay" id="scanOverlay" style="display: none;">
+                                            <div class="scan-line"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="camera-controls mt-3">
+                                        <button type="button" class="btn btn-primary btn-lg w-100 mb-2"
+                                            id="startCamera">
+                                            <i class="fas fa-camera me-2"></i>Start Camera
+                                        </button>
+                                        <button type="button" class="btn btn-success btn-lg w-100 mb-2" id="scanBtn"
+                                            style="display: none;">
+                                            <i class="fas fa-qrcode me-2"></i>Scan Ear
+                                        </button>
+                                        <button type="button" class="btn btn-warning btn-lg w-100 mb-2" id="retryBtn"
+                                            style="display: none;">
+                                            <i class="fas fa-redo me-2"></i>Try Again
+                                        </button>
+                                        <div class="text-center">
+                                            <label for="fileInput" class="btn btn-outline-primary btn-lg w-100">
+                                                <i class="fas fa-upload me-2"></i>Upload Image
+                                            </label>
+                                            <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-6">
+                                <div class="info-panel">
+                                    <div class="status-card" id="statusCard">
+                                        <div class="status-icon">
+                                            <i class="fas fa-info-circle"></i>
+                                        </div>
+                                        <h5>Ready to Scan</h5>
+                                        <p>Position your ear in the camera frame and click "Scan Ear"</p>
+                                    </div>
+
+                                    <div class="tips-card mt-3">
+                                        <h5><i class="fas fa-lightbulb me-2"></i>Quick Tips</h5>
+                                        <ul>
+                                            <li>Ensure proper lighting</li>
+                                            <li>Remove earrings or accessories</li>
+                                            <li>Keep hair away from ear</li>
+                                            <li>Hold steady while scanning</li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="recent-activity mt-3" id="recentActivity" style="display: none;">
+                                        <h5><i class="fas fa-history me-2"></i>Your Activity</h5>
+                                        <div id="activityList"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Success Modal -->
+    <div class="modal fade" id="successModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center py-5">
+                    <div class="success-animation mb-3">
+                        <i class="fas fa-check-circle text-success"></i>
+                    </div>
+                    <h4 class="fw-bold" id="successTitle">Attendance Marked!</h4>
+                    <div class="user-info mt-3" id="userInfo"></div>
+                    <div class="confidence-meter mt-3" id="confidenceMeter"></div>
+                    <button type="button" class="btn btn-primary mt-3" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Modal -->
+    <div class="modal fade" id="errorModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center py-5">
+                    <div class="error-animation mb-3">
+                        <i class="fas fa-times-circle text-danger"></i>
+                    </div>
+                    <h4 class="fw-bold">Recognition Failed</h4>
+                    <p class="text-muted" id="errorMessage">No matching user found. Please try again.</p>
+                    <button type="button" class="btn btn-primary mt-3" data-bs-dismiss="modal">Try Again</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Processing Modal -->
+    <div class="modal fade" id="processingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center py-5">
+                    <div class="processing-animation mb-3">
+                        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                            <span class="visually-hidden">Processing...</span>
+                        </div>
+                    </div>
+                    <h5>Processing Biometric Data...</h5>
+                    <p class="text-muted">Analyzing ear features and matching with database</p>
+                    <div class="progress mt-3" style="height: 8px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
+                            style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/attendance.js') }}"></script>
+</body>
+
+</html>
